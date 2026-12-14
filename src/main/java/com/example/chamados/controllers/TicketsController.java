@@ -1,116 +1,148 @@
 package com.example.chamados.controllers;
 
-import com.example.chamados.data.TicketsData;
+import com.example.chamados.dto.TicketRequest;
+import com.example.chamados.dto.TicketResponse;
+import com.example.chamados.model.Priority;
+import com.example.chamados.model.Status;
 import com.example.chamados.model.Ticket;
+import com.example.chamados.repository.TicketRepository;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import com.example.chamados.model.Priority;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
-import com.example.chamados.model.Status;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import java.util.EnumMap;
+
+import java.net.URI;
 import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/chamados")
 public class TicketsController {
 
+    private final TicketRepository ticketRepository;
+
+    public TicketsController(TicketRepository ticketRepository) {
+        this.ticketRepository = ticketRepository;
+    }
+
     @GetMapping
-    public List<Ticket> listarTodos() {
-        return TicketsData.tickets;
+    public List<TicketResponse> listarTodos() {
+        return converter(ticketRepository.findAll(Sort.by("id")));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Ticket> buscarPorId(@PathVariable Long id) {
-        return TicketsData.tickets.stream()
-                .filter(ticket -> ticket.getId().equals(id))
-                .findFirst()
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+    public TicketResponse buscarPorId(@PathVariable Long id) {
+        return TicketResponse.de(encontrarChamado(id));
     }
 
     @GetMapping("/setor")
-    public List<Ticket> filtrarPorSetor(@RequestParam String nome) {
-        return TicketsData.tickets.stream()
-                .filter(ticket -> ticket.getSetor().equalsIgnoreCase(nome.trim()))
-                .toList();
+    public List<TicketResponse> filtrarPorSetor(@RequestParam String nome) {
+        return converter(ticketRepository.findBySetorIgnoreCase(nome.trim()));
     }
 
     @GetMapping("/prioridade")
-    public List<Ticket> filtrarPorPrioridade(@RequestParam String nivel) {
+    public List<TicketResponse> filtrarPorPrioridade(@RequestParam String nivel) {
         Priority prioridade;
-
         try {
-            prioridade = Priority.valueOf(nivel.trim().toUpperCase());
+            prioridade = Priority.valueOf(nivel.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Prioridade inválida. Use BAIXA, MEDIA ou ALTA."
-            );
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Prioridade inválida. Use BAIXA, MEDIA ou ALTA.");
         }
-
-        return TicketsData.tickets.stream()
-                .filter(ticket -> ticket.getPrioridade() == prioridade)
-                .toList();
+        return converter(ticketRepository.findByPrioridade(prioridade));
     }
 
     @GetMapping("/busca")
-    public List<Ticket> buscarPorTitulo(@RequestParam String texto) {
-        String termo = texto.trim().toLowerCase();
-
-        return TicketsData.tickets.stream()
-                .filter(ticket -> ticket.getTitulo().toLowerCase().contains(termo))
-                .toList();
+    public List<TicketResponse> buscarPorTitulo(@RequestParam String texto) {
+        return converter(ticketRepository.findByTituloContainingIgnoreCase(texto.trim()));
     }
+
     @GetMapping("/criticos")
-    public List<Ticket> listarCriticos() {
-        return TicketsData.tickets.stream()
-                .filter(ticket -> ticket.getPrioridade() == Priority.ALTA)
-                .filter(ticket -> ticket.getStatus() != Status.RESOLVIDO)
-                .toList();
+    public List<TicketResponse> listarCriticos() {
+        return converter(ticketRepository.findByPrioridadeAndStatusNot(Priority.ALTA, Status.RESOLVIDO));
     }
 
     @GetMapping("/resumo")
     public Map<String, Long> resumoPorStatus() {
         Map<String, Long> resumo = new LinkedHashMap<>();
-
         for (Status status : Status.values()) {
-            long quantidade = TicketsData.tickets.stream()
-                    .filter(ticket -> ticket.getStatus() == status)
-                    .count();
-
-            resumo.put(status.name().toLowerCase(), quantidade);
+            resumo.put(status.name().toLowerCase(Locale.ROOT), 0L);
         }
 
-        resumo.put("total", (long) TicketsData.tickets.size());
-
+        long total = 0;
+        for (TicketRepository.ContagemPorStatus contagem : ticketRepository.contarPorStatus()) {
+            resumo.put(contagem.getStatus().name().toLowerCase(Locale.ROOT), contagem.getQuantidade());
+            total += contagem.getQuantidade();
+        }
+        resumo.put("total", total);
         return resumo;
     }
 
     @PostMapping
-    public ResponseEntity<Ticket> cadastrar(@RequestBody Ticket novo) {
-        if (novo.getTitulo() == null || novo.getTitulo().isBlank()
-                || novo.getSolicitante() == null || novo.getSolicitante().isBlank()
-                || novo.getSetor() == null || novo.getSetor().isBlank()
-                || novo.getPrioridade() == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Informe titulo, solicitante, setor e prioridade."
-            );
+    public ResponseEntity<TicketResponse> cadastrar(@RequestBody TicketRequest dados) {
+        validarCampos(dados);
+        Ticket novo = new Ticket(null, dados.titulo(), dados.solicitante(), dados.setor(),
+                dados.prioridade(), Status.ABERTO);
+        TicketResponse resposta = TicketResponse.de(ticketRepository.save(novo));
+        return ResponseEntity.created(URI.create("/chamados/" + resposta.id())).body(resposta);
+    }
+
+    @PutMapping("/{id}")
+    @Transactional
+    public TicketResponse atualizar(@PathVariable Long id, @RequestBody TicketRequest dados) {
+        Ticket chamado = encontrarChamado(id);
+        validarCampos(dados);
+        if (dados.status() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o status.");
         }
 
-        novo.setId(TicketsData.nextID++);
-        novo.setStatus(Status.ABERTO);
-        TicketsData.tickets.add(novo);
+        chamado.setTitulo(dados.titulo());
+        chamado.setSolicitante(dados.solicitante());
+        chamado.setSetor(dados.setor());
+        chamado.setPrioridade(dados.prioridade());
+        chamado.setStatus(dados.status());
+        return TicketResponse.de(ticketRepository.save(chamado));
+    }
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(novo);
+    @DeleteMapping("/{id}")
+    @Transactional
+    public ResponseEntity<Void> excluir(@PathVariable Long id) {
+        if (ticketRepository.excluirPorId(id) == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return ResponseEntity.noContent().build();
+    }
+
+    private Ticket encontrarChamado(Long id) {
+        return ticketRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    private static List<TicketResponse> converter(List<Ticket> chamados) {
+        return chamados.stream().map(TicketResponse::de).toList();
+    }
+
+    private static void validarCampos(TicketRequest dados) {
+        if (vazio(dados.titulo()) || vazio(dados.solicitante()) || vazio(dados.setor())
+                || dados.prioridade() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Informe titulo, solicitante, setor e prioridade.");
+        }
+    }
+
+    private static boolean vazio(String valor) {
+        return valor == null || valor.isBlank();
     }
 }
