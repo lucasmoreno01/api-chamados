@@ -135,7 +135,7 @@ public class TicketsController {
     }
 
     private static void validarCampos(TicketRequest dados) {
-        if (vazio(dados.titulo()) || vazio(dados.solicitante()) || vazio(dados.setor())
+        if (dados == null || vazio(dados.titulo()) || vazio(dados.solicitante()) || vazio(dados.setor())
                 || dados.prioridade() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Informe titulo, solicitante, setor e prioridade.");

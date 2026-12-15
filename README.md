@@ -2,11 +2,35 @@
 
 API REST para gerenciar chamados de suporte técnico. Esta versão continua o Trabalho 01 e acrescenta persistência com PostgreSQL, Spring Data JPA, DTOs, atualização e exclusão.
 
-## Como executar
+## Como executar no macOS ou Linux
 
-O projeto usa Java 17, Spring Boot e Maven Wrapper. Para subir o PostgreSQL 16, instale o Docker com Compose ou use uma instância PostgreSQL própria.
+O projeto usa Java 17, Spring Boot e Maven Wrapper. Instale e abra o Docker Desktop. Na raiz do projeto, copie o exemplo de configuração:
 
-No PowerShell, na raiz do projeto:
+```bash
+cp .env.example .env
+```
+
+Edite `.env` e troque `DB_PASSWORD` por uma senha local sua. Depois suba o PostgreSQL:
+
+```bash
+docker compose up -d postgres
+docker compose ps
+```
+
+Espere o serviço `postgres` aparecer como `healthy`. Em seguida, carregue a senha no terminal e inicie a API:
+
+```bash
+set -a
+source .env
+set +a
+./mvnw spring-boot:run
+```
+
+Quando aparecer `Started ChamadosApplication`, acesse `http://localhost:8080`. Para parar a API, pressione `Ctrl+C`. Para parar o banco sem apagar os dados, execute `docker compose down`. O volume `chamados_db_data` conserva os registros.
+
+### Windows PowerShell
+
+Na raiz do projeto:
 
 ```powershell
 Copy-Item .env.example .env
@@ -21,7 +45,7 @@ $env:DB_PASSWORD = ((Get-Content .env | Where-Object { $_ -match '^DB_PASSWORD='
 .\mvnw.cmd spring-boot:run
 ```
 
-O Compose lê `.env`. A variável `$env:DB_PASSWORD` passa a mesma senha para o Spring Boot no terminal atual. Aguarde `accepting connections` antes de iniciar a API. O endereço padrão é `http://localhost:8080`. Para parar a API, use `Ctrl+C`. O volume `chamados_db_data` conserva o banco entre execuções do container.
+O Compose lê `.env`. A variável `$env:DB_PASSWORD` passa a mesma senha para o Spring Boot no terminal atual.
 
 Com PostgreSQL próprio, crie o banco `chamados_db` na porta 5432 e configure `DB_PASSWORD` no terminal. Opcionalmente, defina `SPRING_DATASOURCE_URL` e `SPRING_DATASOURCE_USERNAME` para usar outro endereço ou usuário.
 
@@ -58,4 +82,4 @@ O PUT busca o registro pelo ID, altera os campos dentro de uma transação e man
 
 O [relatório do Trabalho 02](docs/evidencias-trabalho-02.md) registra as requisições, os códigos HTTP, o JSON e a verificação após reiniciar a aplicação. O [PDF do Trabalho 01](evidencias_dos_testes.pdf) preserva as evidências da versão anterior.
 
-Com o PostgreSQL ativo e `DB_PASSWORD` definido, execute `.\mvnw.cmd test` em um banco limpo de demonstração para rodar os testes automatizados.
+Os testes automatizados usam um banco H2 temporário e independente; não precisam do Docker nem alteram o PostgreSQL local. No macOS/Linux, execute `./mvnw test`; no Windows, `./mvnw.cmd test`. Para verificar a persistência real, use o PostgreSQL do Docker, cadastre um chamado, pare e inicie a API mantendo o container e confirme que o mesmo ID continua consultável.

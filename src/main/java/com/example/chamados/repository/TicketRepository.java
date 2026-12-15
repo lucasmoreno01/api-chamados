@@ -23,7 +23,7 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     @Query("select t.status as status, count(t) as quantidade from Ticket t group by t.status")
     List<ContagemPorStatus> contarPorStatus();
 
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from Ticket t where t.id = :id")
     int excluirPorId(@Param("id") Long id);
 
