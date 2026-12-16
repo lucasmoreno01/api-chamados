@@ -78,9 +78,26 @@ A entidade representa os dados persistidos. O DTO `TicketRequest` define os camp
 
 O PUT busca o registro pelo ID, altera os campos dentro de uma transação e mantém o ID original. O DELETE executa a remoção no banco e verifica quantos registros foram afetados. Se o ID não existir, ambos retornam `404`.
 
+## Versões do trabalho no Git
+
+O Trabalho 01 está identificado pela tag `trabalho-01-final`. A versão final do Trabalho 02 está na branch `feat/trabalho-02` e recebe a tag `trabalho-02-final`. O histórico de commits e a comparação entre as tags permitem consultar as alterações feitas.
+
+Para listar os commits do Trabalho 02:
+
+```bash
+git log --oneline trabalho-01-final..trabalho-02-final
+```
+
+Para ver o resumo ou o diff completo entre as versões:
+
+```bash
+git diff --stat trabalho-01-final..trabalho-02-final
+git diff trabalho-01-final..trabalho-02-final
+```
+
 ## Testes e evidências
 
-Para testar a API, importe a coleção JSON no Postman. A variável `baseUrl` já aponta para `http://localhost:8080`. Na pasta **Fluxo CRUD**, execute as requisições na ordem indicada; o POST salva automaticamente o ID para as chamadas seguintes.
+Para testar a API, importe a coleção existente abaixo no Postman. A variável `baseUrl` aponta para `http://localhost:8080`. Na pasta **Fluxo CRUD**, execute as requisições na ordem indicada; o POST salva o ID para as chamadas seguintes.
 
-- Coleção Postman: [postman/API-Chamados.postman_collection.json](postman/API-Chamados.postman_collection.json)
+- Coleção Postman: [API_chamados.postman_collection.json](API_chamados.postman_collection.json)
 - PDF de evidências: [evidencias_dos_testes.pdf](evidencias_dos_testes.pdf)
