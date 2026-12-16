@@ -80,6 +80,7 @@ O PUT busca o registro pelo ID, altera os campos dentro de uma transação e man
 
 ## Testes e evidências
 
-O [relatório do Trabalho 02](docs/evidencias-trabalho-02.md) registra as requisições, os códigos HTTP, o JSON e a verificação após reiniciar a aplicação. O [PDF do Trabalho 01](evidencias_dos_testes.pdf) preserva as evidências da versão anterior.
+Para testar a API, importe a coleção JSON no Postman. A variável `baseUrl` já aponta para `http://localhost:8080`. Na pasta **Fluxo CRUD**, execute as requisições na ordem indicada; o POST salva automaticamente o ID para as chamadas seguintes.
 
-Os testes automatizados usam um banco H2 temporário e independente; não precisam do Docker nem alteram o PostgreSQL local. No macOS/Linux, execute `./mvnw test`; no Windows, `./mvnw.cmd test`. Para verificar a persistência real, use o PostgreSQL do Docker, cadastre um chamado, pare e inicie a API mantendo o container e confirme que o mesmo ID continua consultável.
+- Coleção Postman: [postman/API-Chamados.postman_collection.json](postman/API-Chamados.postman_collection.json)
+- PDF de evidências: [evidencias_dos_testes.pdf](evidencias_dos_testes.pdf)

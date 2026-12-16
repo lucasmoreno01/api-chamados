@@ -1,6 +1,6 @@
 # Evidências do Trabalho 02
 
-Executado em 8 de dezembro de 2026 com Java 17, Spring Boot 4.1.2 e PostgreSQL 16.16. A API de teste escutou em `http://127.0.0.1:58080`. A suíte Maven passou com 5 testes, sem falhas.
+Verificação manual executada em 8 de dezembro de 2026 com Java 17, Spring Boot 4.1.2 e PostgreSQL 16.16. A API de teste escutou em `http://127.0.0.1:58080`.
 
 Para reproduzir, siga o [README](../README.md) e use `http://localhost:8080` se executar a API na porta padrão. Para requisições com JSON, envie o cabeçalho `Content-Type: application/json`. Anote o ID devolvido pelo POST e use esse ID nas etapas seguintes. Após o cadastro, encerre e reinicie a API mantendo o mesmo banco.
 
